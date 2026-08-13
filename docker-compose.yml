@@ -1,0 +1,28 @@
+services:
+  estoque-db:
+    image: postgres:17-alpine
+    container_name: korp-estoque-db
+    environment:
+      POSTGRES_USER: korp
+      POSTGRES_PASSWORD: korp123
+      POSTGRES_DB: estoque
+    ports:
+      - "5432:5432"
+    volumes:
+      - estoque-data:/var/lib/postgresql/data
+
+  faturamento-db:
+    image: postgres:17-alpine
+    container_name: korp-faturamento-db
+    environment:
+      POSTGRES_USER: korp
+      POSTGRES_PASSWORD: korp123
+      POSTGRES_DB: faturamento
+    ports:
+      - "5433:5432"
+    volumes:
+      - faturamento-data:/var/lib/postgresql/data
+
+volumes:
+  estoque-data:
+  faturamento-data:
