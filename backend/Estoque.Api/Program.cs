@@ -9,7 +9,19 @@ builder.Services.AddDbContext<EstoqueDbContext>(options =>
 
 builder.Services.AddOpenApi();
 
+const string PoliticaCors = "AngularApp";
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(PoliticaCors, policy =>
+        policy.WithOrigins(builder.Configuration.GetSection("Cors:OrigensPermitidas").Get<string[]>()!)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
 var app = builder.Build();
+
+app.UseCors(PoliticaCors);
 
 if (app.Environment.IsDevelopment())
 {
