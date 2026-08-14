@@ -1,4 +1,5 @@
-﻿using Estoque.Api.Data;
+﻿using Microsoft.AspNetCore.Mvc;
+using Estoque.Api.Data;
 using Estoque.Api.Domain;
 using Estoque.Api.Dtos;
 using Microsoft.EntityFrameworkCore;
@@ -84,14 +85,27 @@ public static class ProdutoEndpoints
         });
         grupo.MapPost("/baixa", async (
             BaixaEstoqueRequest request,
+            [FromHeader(Name = "Idempotency-Key")] string? chaveIdempotencia,
             EstoqueDbContext db,
             CancellationToken cancellationToken) =>
         {
+            if (string.IsNullOrWhiteSpace(chaveIdempotencia))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["Idempotency-Key"] = ["O header Idempotency-Key é obrigatório."]
+                });
+
             if (request.Itens is null || request.Itens.Count == 0)
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
                     ["Itens"] = ["Informe ao menos um item para a baixa."]
                 });
+
+            var jaProcessada = await db.BaixasProcessadas
+                .AnyAsync(b => b.Chave == chaveIdempotencia, cancellationToken);
+
+            if (jaProcessada)
+                return Results.NoContent();
 
             await using var transacao = await db.Database.BeginTransactionAsync(cancellationToken);
 
@@ -122,7 +136,22 @@ public static class ProdutoEndpoints
                 }
             }
 
-            await transacao.CommitAsync(cancellationToken);
+            db.BaixasProcessadas.Add(new BaixaProcessada
+            {
+                Chave = chaveIdempotencia,
+                ProcessadaEm = DateTime.UtcNow
+            });
+
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                await transacao.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                await transacao.RollbackAsync(cancellationToken);
+                return Results.NoContent();
+            }
 
             return Results.NoContent();
         });

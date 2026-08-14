@@ -97,7 +97,7 @@ public static class NotaFiscalEndpoints
 
             var itens = nota.Itens.Select(i => new BaixaEstoqueItem(i.ProdutoId, i.Quantidade));
 
-            var resultado = await estoque.BaixarEstoqueAsync(itens, cancellationToken);
+            var resultado = await estoque.BaixarEstoqueAsync(itens, $"nota-{nota.Id}", cancellationToken);
 
             if (!resultado.Sucesso)
                 return Results.Problem(

@@ -9,6 +9,7 @@ public class EstoqueDbContext : DbContext
         : base(options) { }
 
     public DbSet<Produto> Produtos => Set<Produto>();
+    public DbSet<BaixaProcessada> BaixasProcessadas => Set<BaixaProcessada>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -25,6 +26,17 @@ public class EstoqueDbContext : DbContext
                    .HasMaxLength(200);
 
             produto.HasIndex(p => p.Codigo).IsUnique();
+        });
+
+        modelBuilder.Entity<BaixaProcessada>(baixa =>
+        {
+            baixa.HasKey(b => b.Id);
+
+            baixa.Property(b => b.Chave)
+                 .IsRequired()
+                 .HasMaxLength(100);
+
+            baixa.HasIndex(b => b.Chave).IsUnique();
         });
     }
 }

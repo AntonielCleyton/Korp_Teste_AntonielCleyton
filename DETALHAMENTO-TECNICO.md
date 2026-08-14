@@ -318,6 +318,79 @@ A alternativa comum, `SELECT MAX(numero) + 1`, é suscetível à mesma classe de
 
 ---
 
+## 6.1. Idempotência
+
+*(Requisito opcional — implementado na baixa de estoque.)*
+
+### O problema que ela resolve
+
+A implementação de resiliência descrita na seção 5 cria um risco: se o Estoque processar a baixa mas a resposta se perder na rede, o retry do Polly reenviará a requisição e **o saldo será debitado duas vezes**. Retry e idempotência são complementares — implementar um sem o outro deixa uma falha aberta.
+
+### A chave
+
+A operação "dar baixa dos itens da nota X" é única por natureza: uma nota só pode ser impressa uma vez. A própria identidade da nota serve como chave, dispensando geração de identificadores ou coordenação entre os serviços.
+
+O Faturamento envia a chave no header `Idempotency-Key`, seguindo a convenção adotada por APIs públicas como Stripe e PayPal:
+
+```csharp
+var resultado = await estoque.BaixarEstoqueAsync(itens, $"nota-{nota.Id}", cancellationToken);
+```
+
+### O registro
+
+O Estoque mantém a tabela `BaixasProcessadas`, com índice único sobre a chave:
+
+```csharp
+modelBuilder.Entity<BaixaProcessada>(baixa =>
+{
+    baixa.HasKey(b => b.Id);
+    baixa.Property(b => b.Chave).IsRequired().HasMaxLength(100);
+    baixa.HasIndex(b => b.Chave).IsUnique();
+});
+```
+
+### O fluxo
+
+```csharp
+var jaProcessada = await db.BaixasProcessadas
+    .AnyAsync(b => b.Chave == chaveIdempotencia, cancellationToken);
+
+if (jaProcessada)
+    return Results.NoContent();
+
+await using var transacao = await db.Database.BeginTransactionAsync(cancellationToken);
+
+// ... baixas de saldo ...
+
+db.BaixasProcessadas.Add(new BaixaProcessada
+{
+    Chave = chaveIdempotencia,
+    ProcessadaEm = DateTime.UtcNow
+});
+
+try
+{
+    await db.SaveChangesAsync(cancellationToken);
+    await transacao.CommitAsync(cancellationToken);
+}
+catch (DbUpdateException)
+{
+    await transacao.RollbackAsync(cancellationToken);
+    return Results.NoContent();
+}
+```
+
+A proteção opera em duas camadas, mesmo padrão utilizado na validação de código duplicado de produto:
+
+- A consulta `AnyAsync` resolve o caso comum de forma barata, sem abrir transação
+- O **índice único** garante a correção sob concorrência: se duas requisições idênticas passarem simultaneamente pela consulta, a segunda falha no `SaveChangesAsync`, a transação é revertida — desfazendo também as baixas de saldo já aplicadas — e a resposta retornada é a mesma da primeira
+
+O registro da chave ocorre **dentro da mesma transação** das baixas. Ou ambos são efetivados, ou nenhum é — não há estado em que o saldo tenha sido debitado sem o registro correspondente.
+
+A resposta é idêntica na primeira execução e nas repetições, que é a definição de idempotência: quem chama não precisa saber se a operação já havia sido processada.
+
+---
+
 ## 7. Frontend — Angular
 
 Aplicação criada com Angular CLI 22, utilizando componentes **standalone** e detecção de mudanças **zoneless** (padrão da versão), o que implica o uso de *signals* para o estado dos componentes.
@@ -466,12 +539,12 @@ O schema de cada serviço é criado e versionado por migrations do EF Core, o qu
 ### Requisitos opcionais
 
 - [x] **Tratamento de concorrência** — implementado na baixa de estoque e na numeração sequencial (seção 6)
+- [x] **Idempotência** — implementada na baixa de estoque (seção 6.1)
 - [ ] **Uso de Inteligência Artificial** — não implementado
-- [ ] **Idempotência** — não implementado
 
-A decisão de não implementar os dois últimos foi consciente: o prazo de entrega também mede a capacidade de priorizar, e optou-se por entregar o escopo obrigatório com qualidade e no menor tempo possível, em vez de ampliar a superfície do projeto.
+A idempotência foi implementada por ser complementar ao tratamento de falhas exigido nos requisitos obrigatórios: o mecanismo de retry, sem ela, poderia causar débito duplicado de saldo.
 
-Sobre a **idempotência** especificamente, a limitação é conhecida: caso a resposta da baixa de estoque se perca na rede, o retry do Polly poderia debitar o saldo duas vezes. A solução seria uma chave de idempotência enviada pelo Faturamento, com o Estoque armazenando a resposta associada a essa chave e devolvendo o resultado registrado em caso de repetição.
+O uso de Inteligência Artificial não foi implementado por decisão de escopo. O prazo de entrega também mede a capacidade de priorizar, e optou-se por concentrar o esforço nos aspectos de correção e consistência do sistema, mais aderentes ao domínio de controle de estoque e emissão fiscal.
 
 ### Outras decisões
 

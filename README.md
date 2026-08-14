@@ -161,6 +161,12 @@ Para reproduzir: encerre o processo do `Estoque.Api` e tente imprimir uma nota a
 
 Todas as respostas de erro seguem o padrão **ProblemDetails** (RFC 7807).
 
+### Idempotência
+
+Como o retry é automático, a baixa de estoque é **idempotente**: o Faturamento envia a identidade da operação no header `Idempotency-Key`, e o Estoque registra as baixas já processadas com índice único. Uma requisição repetida devolve a mesma resposta sem debitar o saldo novamente.
+
+Sem isso, uma resposta perdida na rede faria o retry debitar o estoque duas vezes.
+
 ---
 
 ## Endpoints

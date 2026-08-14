@@ -19,6 +19,7 @@ public interface IEstoqueClient
 
     Task<ResultadoBaixa> BaixarEstoqueAsync(
         IEnumerable<BaixaEstoqueItem> itens,
+        string chaveIdempotencia,
         CancellationToken cancellationToken = default);
 }
 
@@ -45,11 +46,19 @@ public class EstoqueClient : IEstoqueClient
 
     public async Task<ResultadoBaixa> BaixarEstoqueAsync(
         IEnumerable<BaixaEstoqueItem> itens,
+        string chaveIdempotencia,
         CancellationToken cancellationToken = default)
     {
         var payload = new BaixaEstoquePayload(itens.ToList());
 
-        var resposta = await _http.PostAsJsonAsync("/produtos/baixa", payload, cancellationToken);
+        var requisicao = new HttpRequestMessage(HttpMethod.Post, "/produtos/baixa")
+        {
+            Content = JsonContent.Create(payload)
+        };
+
+        requisicao.Headers.Add("Idempotency-Key", chaveIdempotencia);
+
+        var resposta = await _http.SendAsync(requisicao, cancellationToken);
 
         if (resposta.IsSuccessStatusCode)
             return new ResultadoBaixa(true, null);
