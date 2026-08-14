@@ -1,0 +1,82 @@
+<mat-card class="cartao">
+    <mat-card-header>
+        <mat-card-title>
+            {{ editandoId() === null ? 'Novo produto' : 'Editar produto' }}
+        </mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+        <form [formGroup]="formulario" (ngSubmit)="salvar()" class="formulario">
+            <mat-form-field>
+                <mat-label>Código</mat-label>
+                <input matInput formControlName="codigo" />
+                <mat-error>Informe o código.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field>
+                <mat-label>Descrição</mat-label>
+                <input matInput formControlName="descricao" />
+                <mat-error>Informe a descrição.</mat-error>
+            </mat-form-field>
+
+            <mat-form-field>
+                <mat-label>Saldo</mat-label>
+                <input matInput type="number" formControlName="saldo" />
+                <mat-error>Saldo inválido.</mat-error>
+            </mat-form-field>
+
+            <div class="acoes-formulario">
+                <button mat-flat-button type="submit" [disabled]="salvando()">
+                    {{ editandoId() === null ? 'Cadastrar' : 'Salvar' }}
+                </button>
+
+                @if (editandoId() !== null) {
+                <button mat-button type="button" (click)="cancelar()">Cancelar</button>
+                }
+            </div>
+        </form>
+    </mat-card-content>
+</mat-card>
+
+<mat-card class="cartao">
+    <mat-card-header>
+        <mat-card-title>Produtos cadastrados</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+        @if (carregando()) {
+        <mat-spinner diameter="40" />
+        } @else {
+        <table mat-table [dataSource]="produtos()">
+            <ng-container matColumnDef="codigo">
+                <th mat-header-cell *matHeaderCellDef>Código</th>
+                <td mat-cell *matCellDef="let produto">{{ produto.codigo }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="descricao">
+                <th mat-header-cell *matHeaderCellDef>Descrição</th>
+                <td mat-cell *matCellDef="let produto">{{ produto.descricao }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="saldo">
+                <th mat-header-cell *matHeaderCellDef>Saldo</th>
+                <td mat-cell *matCellDef="let produto">{{ produto.saldo }}</td>
+            </ng-container>
+
+            <ng-container matColumnDef="acoes">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let produto">
+                    <button mat-button (click)="editar(produto)">Editar</button>
+                </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="colunas"></tr>
+            <tr mat-row *matRowDef="let linha; columns: colunas"></tr>
+        </table>
+
+        @if (produtos().length === 0) {
+        <p class="vazio">Nenhum produto cadastrado.</p>
+        }
+        }
+    </mat-card-content>
+</mat-card>

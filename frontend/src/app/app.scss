@@ -1,0 +1,20 @@
+.barra {
+    background-color: var(--mat-sys-primary);
+    color: var(--mat-sys-on-primary);
+}
+
+.titulo {
+    margin-right: 32px;
+    font-weight: 500;
+}
+
+.ativo {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.conteudo {
+    padding: 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+}

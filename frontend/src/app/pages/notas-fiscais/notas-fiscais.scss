@@ -1,0 +1,46 @@
+.cartao {
+    margin-bottom: 24px;
+}
+
+.linha-item {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.campo-produto {
+    width: 360px;
+}
+
+.campo-quantidade {
+    width: 140px;
+}
+
+.acoes-formulario {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+table {
+    width: 100%;
+}
+
+.item {
+    font-size: 13px;
+    padding: 2px 0;
+}
+
+.status {
+    font-weight: 600;
+    color: var(--mat-sys-primary);
+}
+
+.status.fechada {
+    color: var(--mat-sys-on-surface-variant);
+}
+
+.vazio {
+    padding: 16px 0;
+    color: var(--mat-sys-on-surface-variant);
+}

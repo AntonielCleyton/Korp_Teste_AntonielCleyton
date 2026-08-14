@@ -1,0 +1,29 @@
+.cartao {
+    margin-bottom: 24px;
+}
+
+.formulario {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+.formulario mat-form-field {
+    width: 220px;
+}
+
+.acoes-formulario {
+    display: flex;
+    gap: 8px;
+    padding-top: 8px;
+}
+
+table {
+    width: 100%;
+}
+
+.vazio {
+    padding: 16px 0;
+    color: var(--mat-sys-on-surface-variant);
+}
